@@ -28,28 +28,30 @@ jobs:
       - name: Fix AndroidManifest.xml
         run: |
           mkdir -p app/src/main
-          cat << 'EOF' > app/src/main/AndroidManifest.xml
-          <?xml version="1.0" encoding="utf-8"?>
+          python3 -c '
+          attr = "android" + chr(58) + "name"
+          xml = f"""<?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://android.com">
-              <uses-permission android:name="android.permission.CAMERA" />
-              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-permission {attr}="android.permission.CAMERA" />
+              <uses-permission {attr}="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission {attr}="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
               <application
                   android:allowBackup="true"
                   android:label="Pipe3D Builder"
                   android:supportsRtl="true"
                   android:theme="@android:style/Theme.Material.Light.NoActionBar">
                   <activity
-                      android:name=".MainActivity"
+                      {attr}=".MainActivity"
                       android:exported="true">
                       <intent-filter>
-                          <action android:name="android.intent.action.MAIN" />
-                          <category android:name="android.intent.category.LAUNCHER" />
+                          <action {attr}="android.intent.action.MAIN" />
+                          <category {attr}="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
               </application>
-          </manifest>
-          EOF
+          </manifest>"""
+          open("app/src/main/AndroidManifest.xml", "w").write(xml)
+          '
 
       - name: Build Debug APK
         run: gradle assembleDebug
