@@ -2,6 +2,11 @@ pluginManagement {
     repositories {
         google()
         maven { url = uri("https://googleapis.com") }
+        mavenCentral {
+            content {
+                includeGroupByRegex("org\\.jetbrains\\..*")
+            }
+        }
     }
     resolutionStrategy {
         eachPlugin {
@@ -19,6 +24,11 @@ dependencyResolutionManagement {
     repositories {
         google()
         maven { url = uri("https://googleapis.com") }
+        mavenCentral {
+            content {
+                includeGroupByRegex("org\\.jetbrains\\..*")
+            }
+        }
     }
 }
 rootProject.name = "Pipe3DBuilder"
