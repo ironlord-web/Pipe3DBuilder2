@@ -26,7 +26,7 @@ jobs:
           gradle-version: '8.5'
 
       - name: Restore manifest attributes
-        run: sed -i 's/X_NAME/android:name/g' app/src/main/AndroidManifest.xml
+        run: sed -i 's/X_NAME/android\x3aname/g' app/src/main/AndroidManifest.xml
 
       - name: Build Debug APK
         run: gradle assembleDebug
