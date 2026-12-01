@@ -26,32 +26,7 @@ jobs:
           gradle-version: '8.5'
 
       - name: Fix AndroidManifest.xml
-        run: |
-          mkdir -p app/src/main
-          python3 -c '
-          attr = "android" + chr(58) + "name"
-          xml = f"""<?xml version="1.0" encoding="utf-8"?>
-          <manifest xmlns:android="http://android.com">
-              <uses-permission {attr}="android.permission.CAMERA" />
-              <uses-permission {attr}="android.permission.READ_MEDIA_IMAGES" />
-              <uses-permission {attr}="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
-              <application
-                  android:allowBackup="true"
-                  android:label="Pipe3D Builder"
-                  android:supportsRtl="true"
-                  android:theme="@android:style/Theme.Material.Light.NoActionBar">
-                  <activity
-                      {attr}=".MainActivity"
-                      android:exported="true">
-                      <intent-filter>
-                          <action {attr}="android.intent.action.MAIN" />
-                          <category {attr}="android.intent.category.LAUNCHER" />
-                      </intent-filter>
-                  </activity>
-              </application>
-          </manifest>"""
-          open("app/src/main/AndroidManifest.xml", "w").write(xml)
-          '
+        run: python3 -c 'import xml.etree.ElementTree as ET; NS="http://android.com"; ET.register_namespace("android", NS); m=ET.Element("manifest"); ET.SubElement(m, "uses-permission", {f"{{{NS}}}name": "android.permission.CAMERA"}); ET.SubElement(m, "uses-permission", {f"{{{NS}}}name": "android.permission.READ_MEDIA_IMAGES"}); ET.SubElement(m, "uses-permission", {f"{{{NS}}}name": "android.permission.READ_EXTERNAL_STORAGE", f"{{{NS}}}maxSdkVersion": "32"}); app=ET.SubElement(m, "application", {f"{{{NS}}}allowBackup": "true", f"{{{NS}}}label": "Pipe3D Builder", f"{{{NS}}}supportsRtl": "true", f"{{{NS}}}theme": "@android:style/Theme.Material.Light.NoActionBar"}); act=ET.SubElement(app, "activity", {f"{{{NS}}}name": ".MainActivity", f"{{{NS}}}exported": "true"}); inf=ET.SubElement(act, "intent-filter"); ET.SubElement(inf, "action", {f"{{{NS}}}name": "android.intent.action.MAIN"}); ET.SubElement(inf, "category", {f"{{{NS}}}name": "android.intent.category.LAUNCHER"}); ET.ElementTree(m).write("app/src/main/AndroidManifest.xml", encoding="utf-8", xml_declaration=True)'
 
       - name: Build Debug APK
         run: gradle assembleDebug
