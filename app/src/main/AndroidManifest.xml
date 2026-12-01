@@ -7,8 +7,7 @@
 
     <application
         android:allowBackup="true"
-        android:label="Pipe3D Конструктор"
-        android:supportsRtl="true"
+        android:label="Pipe3D"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
         <activity
             android:name=".MainActivity"
