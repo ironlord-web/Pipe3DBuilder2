@@ -1,31 +1,56 @@
 package com.example.pipe3dbuilder
 
-enum class Direction(val title: String, val dx: Float, val dy: Float, val dz: Float) {
-    NORTH("Вперед (+Z / Север)", 0f, 0f, 1f),
-    SOUTH("Назад (-Z / Юг)", 0f, 0f, -1f),
-    EAST("Вправо (+X / Восток)", 1f, 0f, 0f),
-    WEST("Влево (-X / Запад)", -1f, 0f, 0f),
-    UP("Вверх (+Y)", 0f, 1f, 0f),
-    DOWN("Вниз (-Y)", 0f, -1f, 0f),
-    DIAG_NE_45("Отвод 45° Вперед-Вправо", 0.707f, 0f, 0.707f),
-    DIAG_UP_45("Отвод 45° Вверх-Вперед", 0f, 0.707f, 0.707f)
-}
+import kotlin.math.cos
+import kotlin.math.sin
 
 enum class ElementType(val title: String) {
-    PIPE("Прямая труба"),
-    ELBOW_90("Отвод 90°"),
-    ELBOW_45("Отвод 45°"),
-    FLANGE("Фланцевое соединение"),
-    VALVE("Задвижка / Клапан")
+    PIPE("Труба прямая"),
+    ELBOW("Отвод (любой угол)"),
+    TEE("Тройник / Врезка"),
+    VALVE("Арматура / Задвижка"),
+    FLANGE("Фланец / Стык")
 }
+
+data class Point3D(val x: Float, val y: Float, val z: Float)
 
 data class PipeSegment(
     val id: Int,
-    val lengthMm: Float,
-    val diameterDn: Int,
-    val direction: Direction,
+    val fromNodeId: Int,
+    val toNodeId: Int,
+    val start: Point3D,
+    val end: Point3D,
+    val diameterMm: Float,
+    val azimuthDeg: Float,
+    val pitchDeg: Float,
+    val slopeMmPerM: Float,
     val elementType: ElementType,
+    val branchName: String = "Основная",
     val note: String = ""
-)
+) {
+    val lengthMm: Float
+        get() {
+            val dx = end.x - start.x
+            val dy = end.y - start.y
+            val dz = end.z - start.z
+            return kotlin.math.sqrt(dx * dx + dy * dy + dz * dz)
+        }
+}
 
-data class Point3D(val x: Float, val y: Float, val z: Float)
+object PipeGeometry {
+    fun calculateEndPoint(
+        start: Point3D,
+        lengthMm: Float,
+        azimuthDeg: Float,
+        pitchDeg: Float,
+        slopeMmPerM: Float
+    ): Point3D {
+        val azRad = Math.toRadians(azimuthDeg.toDouble())
+        val pitchRad = Math.toRadians(pitchDeg.toDouble())
+        val horizLen = lengthMm * cos(pitchRad).toFloat()
+        val dx = horizLen * cos(azRad).toFloat()
+        val dy = horizLen * sin(azRad).toFloat()
+        val slopeDz = (horizLen / 1000f) * slopeMmPerM
+        val dz = (lengthMm * sin(pitchRad).toFloat()) + slopeDz
+        return Point3D(start.x + dx, start.y + dy, start.z + dz)
+    }
+}
