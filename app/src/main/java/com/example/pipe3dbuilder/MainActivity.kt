@@ -141,4 +141,11 @@ fun SegmentsScreen(segments: MutableList<PipeSegment>) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text("Узел ${seg.fromNodeId}->${seg.toNodeId} | ${seg.elementType.title} Ø${seg.diameterMm.toInt()}мм", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                             Text("L=${seg.lengthMm.toInt()}мм | Угол ${seg.azimuthDeg.toInt()}° | Наклон ${seg.pitchDeg.toInt()}° | Уклон ${seg.slopeMmPerM}мм/м", fontSize = 12.sp)
-                        }
+                                                IconButton(onClick = { segments.remove(seg) }) { Icon(Icons.Default.Delete, null, tint = Color.Red) }
+                    }
+                }
+            }
+        }
+    }
+}
+
