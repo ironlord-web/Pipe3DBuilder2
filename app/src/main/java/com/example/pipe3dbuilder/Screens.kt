@@ -1,105 +1,3 @@
-package com.example.pipe3dbuilder
-
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.graphics.Paint
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
-import kotlin.math.cos
-import kotlin.math.sin
-
-@Composable
-fun Viewer3DScreen(segments: List<PipeSegment>) {
-    var rotZ by remember { mutableFloatStateOf(-35f) }
-    var rotX by remember { mutableFloatStateOf(25f) }
-    var zoom by remember { mutableFloatStateOf(0.25f) }
-    var showLabels by remember { mutableStateOf(true) }
-
-    val textPaint = remember { Paint().apply { color = android.graphics.Color.WHITE; textSize = 26f; isAntiAlias = true } }
-
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(modifier = Modifier.fillMaxWidth().background(Color(0xFFE2E8F0)).padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = showLabels, onCheckedChange = { showLabels = it })
-                Text("Размеры и узлы", fontSize = 13.sp)
-            }
-            OutlinedButton(onClick = { rotZ = -35f; rotX = 25f; zoom = 0.25f }) { Text("Сброс 3D", fontSize = 12.sp) }
-        }
-        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF0B1120)).pointerInput(Unit) {
-            detectTransformGestures { _, pan, gestureZoom, _ ->
-                rotZ = (rotZ + pan.x * 0.4f) % 360f
-                rotX = (rotX + pan.y * 0.4f).coerceIn(-89f, 89f)
-                zoom = (zoom * gestureZoom).coerceIn(0.01f, 3.0f)
-            }
-        }) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val cx = size.width / 2f; val cy = size.height / 2f
-                val rz = Math.toRadians(rotZ.toDouble()).toFloat(); val rx = Math.toRadians(rotX.toDouble()).toFloat()
-                fun project(p: Point3D): Offset {
-                    val x1 = p.x * cos(rz) - p.y * sin(rz)
-                    val y1 = p.x * sin(rz) + p.y * cos(rz)
-                    val y2 = y1 * sin(rx) + p.z * cos(rx)
-                    return Offset(cx + x1 * zoom, cy - y2 * zoom)
-                }
-                val o = project(Point3D(0f, 0f, 0f))
-                drawLine(Color.Red, o, project(Point3D(400f, 0f, 0f)), 4f)
-                drawLine(Color.Green, o, project(Point3D(0f, 400f, 0f)), 4f)
-                drawLine(Color.Cyan, o, project(Point3D(0f, 0f, 400f)), 4f)
-
-                for (seg in segments) {
-                    val p1 = project(seg.start); val p2 = project(seg.end)
-                    val col = when (seg.elementType) {
-                        ElementType.PIPE -> Color(0xFF0284C7); ElementType.ELBOW -> Color(0xFFD97706)
-                        ElementType.TEE -> Color(0xFF9333EA); ElementType.VALVE -> Color(0xFFDC2626); ElementType.FLANGE -> Color(0xFF16A34A)
-                    }
-                    val r = (seg.diameterMm * zoom * 0.5f).coerceIn(5f, 60f)
-                    drawLine(col, p1, p2, strokeWidth = r * 2f, cap = StrokeCap.Round)
-                    drawCircle(Color.Yellow, radius = (r * 0.4f).coerceAtLeast(5f), center = p2)
-                    if (showLabels) {
-                        val mid = Offset((p1.x + p2.x) / 2f, (p1.y + p2.y) / 2f)
-                        drawContext.canvas.nativeCanvas.drawText("Ø${seg.diameterMm.toInt()} L=${seg.lengthMm.toInt()}", mid.x + 8f, mid.y - 8f, textPaint)
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun OcrScreen(onApplySegments: (List<PipeSegment>) -> Unit) {
     val context = LocalContext.current
@@ -179,7 +77,19 @@ fun OcrScreen(onApplySegments: (List<PipeSegment>) -> Unit) {
             bitmap?.let { bmp ->
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = imgScale, scaleY = imgScale, translationX = imgOffset.x, translationY = imgOffset.y)) {
                     Image(bitmap = bmp.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    Canvas(modifier = Modifier.fillMaxSize()) {                            )
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val scaleX = size.width / bmp.width.toFloat()
+                        val scaleY = size.height / bmp.height.toFloat()
+                        val scale = minOf(scaleX, scaleY)
+                        val offsetX = (size.width - bmp.width * scale) / 2f
+                        val offsetY = (size.height - bmp.height * scale) / 2f
+                        ocrData?.tokens?.forEach { t ->
+                            drawRect(
+                                color = Color(0xFF22C55E),
+                                topLeft = Offset(offsetX + t.box.left * scale, offsetY + t.box.top * scale),
+                                size = Size(t.box.width() * scale, t.box.height() * scale),
+                                style = Stroke(width = 2f)
+                            )
                         }
                     }
                 }
@@ -207,4 +117,3 @@ fun GuideCard(title: String, body: String) {
         }
     }
 }
-
