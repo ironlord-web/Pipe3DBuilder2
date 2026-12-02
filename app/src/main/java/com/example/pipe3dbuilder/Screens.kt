@@ -179,4 +179,32 @@ fun OcrScreen(onApplySegments: (List<PipeSegment>) -> Unit) {
             bitmap?.let { bmp ->
                 Box(modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = imgScale, scaleY = imgScale, translationX = imgOffset.x, translationY = imgOffset.y)) {
                     Image(bitmap = bmp.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    Canvas(modifier = Modifier.fillMaxSize()) {
+                    Canvas(modifier = Modifier.fillMaxSize()) {                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun TutorialScreen() {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Учебное пособие по чтению изометрии", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        GuideCard("1. Сборка по фото чертежа", "• Откройте чертёж: зелёными рамками подсветятся все найденные размеры.\n• Приблизьте нужный участок двумя пальцами, выберите направление (0°, 90°, 180°, 270° или +Z) и нажмите на чип с нужной длиной.")
+        GuideCard("2. Координаты в столбик (X+, Y+, Z+)", "• На ваших чертежах координаты узлов стоят в столбик. Парсер автоматически связывает их, а второстепенные отступы и гипотенузы уклонов можно легко отфильтровать визуально.")
+    }
+}
+
+@Composable
+fun GuideCard(title: String, body: String) {
+    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF8FAFC))) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF0F172A))
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(body, fontSize = 14.sp)
+        }
+    }
+}
+
